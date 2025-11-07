@@ -9,8 +9,10 @@ import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.example.minibookreader.R
 
-class BookAdapter(private val books: List<Book>) :
-    RecyclerView.Adapter<BookAdapter.BookViewHolder>() {
+class BookAdapter(
+    private val books: List<Book>,
+    private val onBookClick: (Book) -> Unit
+) : RecyclerView.Adapter<BookAdapter.BookViewHolder>() {
 
     inner class BookViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         val thumbnail: ImageView = itemView.findViewById(R.id.IvThumbnail)
@@ -22,11 +24,15 @@ class BookAdapter(private val books: List<Book>) :
             description.text = buku.description
 
             Glide.with(itemView.context)
-                .load(buku.thumbnail)
+                .load(buku.cover_image)
                 .centerCrop()
-                .placeholder(R.drawable.ic_launcher_background)
-                .error(R.drawable.ic_launcher_background)
+                .placeholder(R.mipmap.example_pic)
+                .error(R.mipmap.example_pic)
                 .into(thumbnail)
+
+            itemView.setOnClickListener {
+                onBookClick(buku)
+            }
         }
     }
 

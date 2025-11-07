@@ -1,24 +1,20 @@
 package com.example.minibookreader.ui
 
+import android.content.Intent
 import android.os.Bundle
+import android.view.View
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
-import com.example.minibookreader.R
+import androidx.recyclerview.widget.GridLayoutManager
 import com.example.minibookreader.api.ApiClient
 import com.example.minibookreader.databinding.ActivityMainBinding
-import com.example.minibookreader.model.Book
 import com.example.minibookreader.model.BookAdapter
 import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
-    private lateinit var rvBook: RecyclerView
     private lateinit var adapter: BookAdapter
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -27,33 +23,44 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        rvBook = binding.RvBook
-        rvBook.layoutManager = LinearLayoutManager(this)
+        setupRecyclerView()
         getAllBook()
     }
 
+    private fun setupRecyclerView() {
+        binding.RvBook.layoutManager = GridLayoutManager(this, 2)
+    }
+
     private fun getAllBook() {
+//        binding.progressBar.visibility = View.VISIBLE
+
         lifecycleScope.launch {
             try {
                 val response = ApiClient.service.getAllBook()
-                println("get data from: " + response.message())
+//                binding.progressBar.visibility = View.GONE
+
                 if (response.isSuccessful) {
-                    val book = response.body()
-                    if (!book?.data.isNullOrEmpty()) {
-                        println(book.data)
-                        adapter = BookAdapter(book.data)
-                        rvBook.adapter = adapter
+                    val bookResponse = response.body()
+                    if (bookResponse != null && !bookResponse.data.isNullOrEmpty()) {
+                        adapter = BookAdapter(bookResponse.data) { selectedBook ->
+                            val intent = Intent(this@MainActivity, ChapterActivity::class.java)
+                            intent.putExtra("BOOK_ID", selectedBook.id)
+                            intent.putExtra("BOOK_TITLE", selectedBook.title)
+                            startActivity(intent)
+                        }
+                        binding.RvBook.adapter = adapter
+                        Toast.makeText(this@MainActivity, "Loaded ${bookResponse.data.size} books", Toast.LENGTH_SHORT).show()
                     } else {
-                        println(book?.data)
-                        Toast.makeText(this@MainActivity, "Book data empty", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@MainActivity, "No books found", Toast.LENGTH_SHORT).show()
                     }
                 } else {
-                    Toast.makeText(this@MainActivity, "Failed fecth data", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@MainActivity, "Failed: ${response.message()}", Toast.LENGTH_SHORT).show()
                 }
             } catch (e: Exception) {
-                println(e.message)
+//                binding.progressBar.visibility = View.GONE
+                Toast.makeText(this@MainActivity, "Error: ${e.message}", Toast.LENGTH_LONG).show()
+                e.printStackTrace()
             }
-
         }
     }
 }
